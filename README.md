@@ -2,7 +2,7 @@
 
 *We can live with uncertainty!*
 
-[Journal Index](https://xq-engineering.github.io/xq-labs-journal/) · [XQ Labs Journal](https://xq-labs.com/journal)
+[Journal Index](https://carlchinx.github.io/XQ-Labs/journal/) · [XQ Labs Journal](https://xq-labs.com/journal)
 
 Published by **XQ Labs**  
 *An initiative under XQ Engineering*
