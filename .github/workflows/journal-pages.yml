@@ -14,16 +14,31 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Package the reviewed index and human.ts
+      - name: Package only the reviewed Journal files
+        shell: python
         run: |
-          set -eu
-          mkdir -p "$RUNNER_TEMP/site/journal"
-          git show HEAD:journal/index.html > "$RUNNER_TEMP/site/journal/index.html"
-          git show HEAD:journal/human.ts > "$RUNNER_TEMP/site/journal/human.ts"
-          cd "$RUNNER_TEMP/site"
-          echo '8c19e687aa8d6f3620c37653b6aef8800f0492b1905c08b170c9f863e5ce9eb0  journal/index.html' | sha256sum --check -
-          echo '1a6a487ae774e5c736b1019484d33509c016387811ddb8cc17713b615cdfae9e  journal/human.ts' | sha256sum --check -
-          cp journal/index.html index.html
+          from hashlib import sha256
+          from pathlib import Path
+          from os import environ
+
+          reviewed = {
+              "index.html": "80b188c503d4182571cae3749dc82d1797115ceba4c9df35f04c376ac1dda957",
+              "count.ts": "af86dcd695966a7f14ca451893cf5a0d021c2a9146d4e74c06e21cd44f1ffc0c",
+              "transect.py": "893dfdbba63c25799ebdf4465e07f87d34f4a0e70552fb756bee799dabdbe88d",
+              "terrain.py": "6b53b53e6b63cb3c44359c4b6f8b9feb88f6f633f5f05ff0474f82270fa1ffba",
+              "forest.ts": "1888c8014f3ddf0cc67ef3bb13d6d695ce15e278f28a1e0b12171c6dab193b3f",
+              "human.ts": "1a6a487ae774e5c736b1019484d33509c016387811ddb8cc17713b615cdfae9e",
+          }
+          root = Path(environ["RUNNER_TEMP"]) / "site"
+          root.mkdir()
+          dest = root / "journal"
+          dest.mkdir()
+          for name, checksum in reviewed.items():
+              data = (Path("journal") / name).read_bytes()
+              if sha256(data).hexdigest() != checksum:
+                  raise SystemExit(f"Review required for {name}")
+              (dest / name).write_bytes(data)
+          (root / "index.html").write_bytes((dest / "index.html").read_bytes())
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: ${{ runner.temp }}/site

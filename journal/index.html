@@ -33,6 +33,32 @@
     footer strong { color: #141417; }
     @media (max-width: 24rem) { header { gap: .4rem; } header strong { font-size: 1.05rem; } header em { font-size: .77rem; } header a { padding-inline: .55rem; } }
     @media print { header { background: white; } header, header em, header a, a { color: black; } details { display: none; } }
+    nav { display:flex; flex-wrap:wrap; gap:.35rem 1.45rem; padding-block:.8rem; border-bottom:1px solid #d7d7dc; }
+    nav a { text-decoration:none; font-weight:600; }
+    nav a:hover { text-decoration:underline; }
+    article { display:grid; grid-template-columns:auto minmax(0,1fr); column-gap:1rem; padding-block:1rem; scroll-margin-top:1rem; }
+    article > * { grid-column:1/-1; min-width:0; }
+    article > h2 { grid-column:1; }
+    article > .code-links { grid-area:1/2; justify-content:flex-end; align-items:center; margin:0; max-width:none; font-size:.95rem; }
+    article:target > h2 a { background:#0505df; color:#fff; box-shadow:0 0 0 .22rem #0505df; text-decoration:none; }
+    article:target > h2 a:focus-visible { outline-color:#0505df; }
+    code { overflow-wrap:anywhere; }
+    article p { max-width:110ch; margin-top:.4rem; text-wrap:pretty; }
+    .citation { text-indent:0; padding:0; max-width:none; }
+    .citation cite:last-child { white-space:nowrap; }
+    article .source { margin-bottom:.3rem; }
+    summary { padding-block:.23rem; }
+    details { margin:0; }
+    details[open] { padding-bottom:.9rem; }
+    details details { padding:.4rem 0; }
+    pre { max-width:100%; max-height:24rem; overflow:auto; white-space:pre; }
+    details > p:last-child { margin-bottom:.2rem; }
+    @media (max-width:44rem) {
+      article { display:block; }
+      article .code-links { margin-top:.45rem; justify-content:flex-start; gap:.35rem 1rem; }
+      code { white-space:normal; }
+      pre code { white-space:pre; }
+    }
   </style>
 </head>
 <body>
@@ -42,6 +68,255 @@
   </header>
   <main>
     <h1>Reference Index</h1>
+    <nav aria-label="Research scripts">
+      <a href="#count-ts">count.ts</a>
+      <a href="#transect-py">transect.py</a>
+      <a href="#terrain-py">terrain.py</a>
+      <a href="#forest-ts">forest.ts</a>
+      <a href="#human-ts">human.ts</a>
+    </nav>
+    <article id="count-ts" aria-labelledby="count-title">
+      <h2 id="count-title"><a href="#count-ts" aria-label="Permanent link to the count.ts reference">count.ts</a></h2>
+      <p class="citation">Phiri, Charles C. 2026. <cite>Calibrating Trust at a Distance</cite>. TypeScript supplement, detecting possible plant centres. <cite>XQ Labs Journal</cite>.</p>
+      <p class="code-links">
+        <a href="https://github.com/carlchinx/XQ-Labs/blob/main/journal/count.ts" target="_blank" rel="noopener noreferrer" aria-label="View count.ts on GitHub (opens in a new tab)">View count.ts on GitHub</a>
+        <a href="/XQ-Labs/journal/count.ts" download="count.ts">Download count.ts</a>
+      </p>
+      <p>Test how the threshold changes which plant centres the detector marks in the <a href="https://xq-ltd.com/gallery/cabbages.webp" target="_blank" rel="noopener noreferrer">original photograph</a>. A visible rosette can precede a firm head.</p>
+      <p class="source">The original repository is private.</p>
+      <details>
+        <summary>Run the detector and check the matches</summary>
+        <p>Save the unscaled photograph as <code>cabbages.webp</code> beside <code>count.ts</code>. Use Node.js 24 with npm. To check the matches, also save <code>reference.csv</code> from “Reproduce the results” in <cite>Calibrating Trust at a Distance</cite>.</p>
+        <p>Save this example as <code>run.mjs</code> in the same folder.</p>
+        <pre><code>import { existsSync, readFileSync } from 'node:fs';
+import sharp from 'sharp';
+import { detect } from './count.ts';
+
+const {data, info} = await sharp('cabbages.webp')
+  .removeAlpha().raw().toBuffer({resolveWithObject: true});
+if (info.width !== 768 || info.height !== 1024 || info.channels !== 3)
+  throw Error('Use the original 768 × 1,024 photograph.');
+for (const score of [9, 11, 13, 15, 20]) {
+  const points = detect(data, score);
+  console.log(score, points.length, points);
+}
+
+// Optional check against the marks supplied with the article.
+if (existsSync('reference.csv')) {
+  const marks = readFileSync('reference.csv', 'utf8').trim()
+    .split(/\r?\n/).slice(1).map(line =&gt; line.split(','));
+  for (const score of [11, 15]) {
+    const points = detect(data, score);
+    const pairs = points.flatMap(([x,y], i) =&gt;
+      marks.map(([,a,b], j) =&gt; ({i,j,d:(x-a)**2 + (y-b)**2})));
+    pairs.sort((a,b) =&gt; a.d-b.d || a.i-b.i || a.j-b.j);
+    const taken = new Set(), used = new Set();
+    let clear = 0;
+    for (const {i,j,d} of pairs) {
+      if (d &gt; 20**2 || taken.has(i) || used.has(j)) continue;
+      taken.add(i);
+      used.add(j);
+      if (marks[j][3] === 'definite') clear++;
+    }
+    console.log({score, clear, uncertain: used.size-clear,
+      unpaired: points.length-taken.size,
+      missedClear: marks.filter(m =&gt; m[3] === 'definite').length-clear});
+  }
+}</code></pre>
+        <p>Run the following commands in that folder.</p>
+        <pre><code>npm install --no-save sharp@0.35.6
+node run.mjs</code></pre>
+        <p>Thresholds 9, 11, 13, 15 and 20 give 46, 45, 45, 44 and 37 possible centres. Positions are measured from the top left, starting at row 630. At 15, the nearest available pairs within 20 pixels give 34 clear matches, 7 uncertain matches and 3 unpaired detections. Ten clear rosettes remain unmatched.</p>
+      </details>
+      <details>
+        <summary>BibTeX</summary>
+        <pre><code>@misc{Phiri2026Count,
+  author = {Phiri, Charles C.},
+  affiliation = {XQ Labs},
+  title = {{Calibrating Trust at a Distance}},
+  year = {2026},
+  howpublished = {XQ Labs Journal},
+  note = {TypeScript supplement (count.ts), detecting possible plant centres. The original repository is private.},
+  url = {https://carlchinx.github.io/XQ-Labs/journal/#count-ts}
+}</code></pre>
+      </details>
+    </article>
+    <article id="transect-py" aria-labelledby="transect-title">
+      <h2 id="transect-title"><a href="#transect-py" aria-label="Permanent link to the transect.py reference">transect.py</a></h2>
+      <p class="citation">Phiri, Charles C. 2026. <cite>Sampling a Walk on a Satellite Grid</cite>. Python supplement, satellite coverage along a walk. <cite>XQ Labs Journal</cite>.</p>
+      <p class="code-links">
+        <a href="https://github.com/carlchinx/XQ-Labs/blob/main/journal/transect.py" target="_blank" rel="noopener noreferrer" aria-label="View transect.py on GitHub (opens in a new tab)">View transect.py on GitHub</a>
+        <a href="/XQ-Labs/journal/transect.py" download="transect.py">Download transect.py</a>
+      </p>
+      <p>Compare the positions visible on each date with those visible on every usable date. Use your own GPX or KML walk or try the constructed line near Zomba. The farm track remains private.</p>
+      <p class="source">The original repository is private. Walk analysis · <a href="#terrain-py">terrain.py</a></p>
+      <details id="walk-inputs">
+        <summary>Prepare your own walk and imagery</summary>
+        <p>Save both Python scripts in a new folder. Use Python 3.12. In that folder install the tested versions.</p>
+        <pre><code>python -m pip install numpy==2.3.5 pyproj==3.8.0 rasterio==1.5.2</code></pre>
+        <p>Use ordered GPX track segments or KML LineStrings. Keep breaks between separate segments. Sample positions start 5 m from the first fix and recur every 10 m. A straight line between distant fixes can cross ground you never walked.</p>
+        <p>For a single <a href="https://earth-search.aws.element84.com/v1/collections/sentinel-2-c1-l2a" target="_blank" rel="noopener noreferrer">Earth Search Sentinel-2 Collection 1 Level-2A</a> tile, save the STAC FeatureCollection with one item per UTC date as <code>imagery/selection.json</code>. In the same subfolder save the original 10 m red and near-infrared bands and the 20 m scene classification layer as <code>YYYY-MM-DD-red.tif</code>, <code>YYYY-MM-DD-nir.tif</code> and <code>YYYY-MM-DD-scl.tif</code>. Retain native values, grid alignment and coverage for 10 m shifts in all four directions.</p>
+        <pre><code>python transect.py walk.gpx imagery &gt; walk.json</code></pre>
+        <p>Use a UTF-8 terminal for JSON output. On Windows use Command Prompt or PowerShell 7. Compare <code>available</code>, <code>matched</code> and <code>screenedMatched</code>. The last excludes positions between fixes more than 30 m apart. Fewer than two usable dates stop the analysis. An empty <code>commonRuns</code> leaves the change at shared positions undefined.</p>
+      </details>
+      <details id="zomba">
+        <summary>Repeat both Python analyses near Zomba</summary>
+        <p>This 4.09 km line is a constructed example with a gap between fixes. It uses real March 2024 imagery from <a href="https://earth-search.aws.element84.com/v1/collections/sentinel-2-c1-l2a" target="_blank" rel="noopener noreferrer">Earth Search Sentinel-2 Collection 1 Level-2A</a> and <a href="https://registry.opendata.aws/copernicus-dem/" target="_blank" rel="noopener noreferrer">Copernicus GLO-30</a>. Only the public example area is queried. No farm coordinates are required.</p>
+        <p>Start with both Python scripts in a new folder. Use Python 3.12 and a UTF-8 terminal. Install the dependencies, including the HTTP reader for this example.</p>
+        <pre><code>python -m pip install numpy==2.3.5 pyproj==3.8.0 rasterio==1.5.2 "fsspec[http]==2025.12.0"</code></pre>
+        <details><summary>Copy the preparation example into example.py</summary>
+          <p>The example creates <code>walk.kml</code> and reads small windows of the public images. The window coordinates apply only to this line.</p>
+          <pre><code>from pathlib import Path
+import json, urllib.request
+from pyproj import Geod
+import rasterio, fsspec
+from rasterio.windows import Window
+
+# A constructed line near Zomba with one deliberate gap in the fixes.
+a, b = (35.293, -15.369), (35.321, -15.394)
+line = [a, *Geod(ellps="WGS84").npts(*a, *b, 203), b]
+del line[51:61]
+coords = " ".join(f"{x:.8f},{y:.8f}" for x, y in line)
+Path("walk.kml").write_text(
+    '&lt;kml xmlns="http://www.opengis.net/kml/2.2"&gt;&lt;Placemark&gt;'
+    '&lt;LineString&gt;&lt;coordinates&gt;' + coords + '&lt;/coordinates&gt;&lt;/LineString&gt;'
+    '&lt;/Placemark&gt;&lt;/kml&gt;', encoding="utf-8")
+
+# Read only the image blocks covering the test line and a margin.
+fs = fsspec.filesystem("https", block_size=131072)
+def crop(url, name):
+    if name.exists():
+        return
+    def opener(path, mode="rb"):
+        if Path(path).name != name.name:
+            raise FileNotFoundError
+        return fs.open(url, "rb")
+    with rasterio.open(name.name, opener=opener) as src:
+        if src.crs.to_epsg() == 32736:
+            x, y = 746000, 8299700
+            width = int(3300 / src.res[0])
+        elif src.crs.to_epsg() == 4326:
+            x, y, width = 35.29, -15.366, 125
+        else:
+            raise ValueError("Check the image grid.")
+        r, c = src.index(x, y)
+        w = Window(c, r, width, width)
+        band = src.read(1, window=w)
+        with rasterio.open(name, "w", driver="GTiff", count=1,
+                width=width, height=width, dtype=band.dtype, crs=src.crs,
+                nodata=src.nodata, transform=src.window_transform(w)) as out:
+            out.write(band, 1)
+
+query = ("https://earth-search.aws.element84.com/v1/search?"
+         "collections=sentinel-2-c1-l2a&amp;bbox=35.29,-15.40,35.33,-15.36"
+         "&amp;datetime=2024-03-13T00:00:00Z/2024-03-23T23:59:59Z&amp;limit=50")
+with urllib.request.urlopen(query, timeout=60) as r:
+    items = json.load(r)["features"]
+scenes = sorted((i for i in items if i["properties"]["grid:code"] == "MGRS-36LYH"),
+                key=lambda i: i["properties"]["datetime"])
+dates = [i["properties"]["datetime"][:10] for i in scenes]
+if dates != [f"2024-03-{d}" for d in (13, 15, 18, 20, 23)]:
+    raise ValueError("Check the five March scenes in Earth Search.")
+folder = Path("imagery")
+folder.mkdir(exist_ok=True)
+for day, item in zip(dates, scenes):
+    for band in ("scl", "red", "nir"):
+        url = item["assets"][band]["href"]
+        if not url.startswith("https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/"):
+            raise ValueError("Check the image source.")
+        crop(url, folder / f"{day}-{band}.tif")
+    print("Ready", day)
+key = "Copernicus_DSM_COG_10_S16_00_E035_00_DEM"
+crop(f"https://copernicus-dem-30m.s3.amazonaws.com/{key}/{key}.tif", Path("surface.tif"))
+for name, rows in [("selection", scenes[:4]), ("through-23", scenes)]:
+    (folder / (name + ".json")).write_text(json.dumps(
+        {"type": "FeatureCollection", "features": rows}), encoding="utf-8")</code></pre>
+        </details>
+        <pre><code>python example.py
+python transect.py walk.kml imagery &gt; walk.json
+python terrain.py walk.kml surface.tif walk.json &gt; terrain.json</code></pre>
+        <p>Through 20 March, 87 of 409 positions are usable across three dates. Excluding long gaps leaves 67. The 87 positions span 37 of the 166 elevation cells along the line.</p>
+        <p>To include 23 March, replace the selection in this example folder and repeat the first analysis.</p>
+        <pre><code>python -c "import shutil; shutil.copyfile('imagery/through-23.json', 'imagery/selection.json')"
+python transect.py walk.kml imagery &gt; through-23.json</code></pre>
+        <p>The extra date contributes 171 usable positions. None overlap the 87 retained on all previous usable dates. Check that <code>commonRuns</code> is empty. The earlier terrain comparison applies only through 20 March.</p>
+        <p class="source">Contains modified Copernicus Sentinel data (2024). Elevation results produced using Copernicus WorldDEM-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018 provided under COPERNICUS by the European Union and ESA. All rights reserved.</p>
+      </details>
+      <details>
+        <summary>BibTeX</summary>
+        <pre><code>@misc{Phiri2026Transect,
+  author = {Phiri, Charles C.},
+  affiliation = {XQ Labs},
+  title = {{Sampling a Walk on a Satellite Grid}},
+  year = {2026},
+  howpublished = {XQ Labs Journal},
+  note = {Python supplement (transect.py), satellite coverage along a walk. The original repository is private.},
+  url = {https://carlchinx.github.io/XQ-Labs/journal/#transect-py}
+}</code></pre>
+      </details>
+    </article>
+    <article id="terrain-py" aria-labelledby="terrain-title">
+      <h2 id="terrain-title"><a href="#terrain-py" aria-label="Permanent link to the terrain.py reference">terrain.py</a></h2>
+      <p class="citation">Phiri, Charles C. 2026. <cite>Surface Geometry Along a Recorded Walk</cite>. Python supplement, elevation and slope along a walk. <cite>XQ Labs Journal</cite>.</p>
+      <p class="code-links">
+        <a href="https://github.com/carlchinx/XQ-Labs/blob/main/journal/terrain.py" target="_blank" rel="noopener noreferrer" aria-label="View terrain.py on GitHub (opens in a new tab)">View terrain.py on GitHub</a>
+        <a href="/XQ-Labs/journal/terrain.py" download="terrain.py">Download terrain.py</a>
+      </p>
+      <p>Compare elevations along the walk with those retained across the image dates. Inspect how averaging neighbouring cells changes the surface profile. Run <a href="#transect-py">transect.py</a> first.</p>
+      <p class="source">The original repository is private. Walk analysis · <a href="#transect-py">transect.py</a></p>
+      <details>
+        <summary>Run the terrain comparison</summary>
+        <p>Save <code>terrain.py</code> beside <code>transect.py</code> and <code>walk.json</code>. Use exactly the same track file and direction. Reversing the line can preserve the length while changing the location assigned to each distance. Stop if <code>commonRuns</code> is empty.</p>
+        <p>Save the native north-up <a href="https://registry.opendata.aws/copernicus-dem/" target="_blank" rel="noopener noreferrer">Copernicus GLO-30</a> GeoTIFF as <code>surface.tif</code> in geographic WGS84, with at least two extra cells on each side. In the same Python environment run the following command, using the original track filename.</p>
+        <pre><code>python terrain.py walk.gpx surface.tif walk.json &gt; terrain.json</code></pre>
+        <p>Compare <code>all</code> and <code>matched</code> for the elevations retained. Each entry in <code>blocks</code> gives mean elevation and percentage excess over the horizontal projection, first on the native grid and then after 3 × 3 averaging. Tree crowns can conceal the ground. These values cannot establish the area of a farm.</p>
+        <p><a href="#zomba">Try both scripts with the constructed Zomba example</a></p>
+      </details>
+      <details>
+        <summary>BibTeX</summary>
+        <pre><code>@misc{Phiri2026Terrain,
+  author = {Phiri, Charles C.},
+  affiliation = {XQ Labs},
+  title = {{Surface Geometry Along a Recorded Walk}},
+  year = {2026},
+  howpublished = {XQ Labs Journal},
+  note = {Python supplement (terrain.py), elevation and slope along a walk. The original repository is private.},
+  url = {https://carlchinx.github.io/XQ-Labs/journal/#terrain-py}
+}</code></pre>
+      </details>
+    </article>
+    <article id="forest-ts" aria-labelledby="forest-title">
+      <h2 id="forest-title"><a href="#forest-ts" aria-label="Permanent link to the forest.ts reference">forest.ts</a></h2>
+      <p class="citation">Phiri, Charles C. 2026. <cite>From a Greener Canopy to a Carbon Estimate</cite>. TypeScript supplement, tree model comparison by reserve. <cite>XQ Labs Journal</cite>.</p>
+      <p class="code-links">
+        <a href="https://github.com/carlchinx/XQ-Labs/blob/main/journal/forest.ts" target="_blank" rel="noopener noreferrer" aria-label="View forest.ts on GitHub (opens in a new tab)">View forest.ts on GitHub</a>
+        <a href="/XQ-Labs/journal/forest.ts" download="forest.ts">Download forest.ts</a>
+      </p>
+      <p>Shift the observation date on a simulated canopy with constant woody carbon. In a separate test, withhold each reserve in turn and predict dry biomass from tree diameter alone and then with height. Neither test requires the walk.</p>
+      <p class="source">The original repository is private.</p>
+      <details>
+        <summary>Prepare the 74 measurements and repeat the tests</summary>
+        <p>Save <code>trees.csv</code> from “Reproduce the results” in <cite>Hyperlocal Calibration of Forest Carbon Estimates from Remote Imagery</cite>, or recreate it from <a href="https://www.mdpi.com/1999-4907/7/2/38#forests-07-00038-t009" target="_blank" rel="noopener noreferrer">Kachamba, Eid and Gobakken (2016), table A1</a>. Save it beside <code>forest.ts</code> as UTF-8 with this header.</p>
+        <pre><code>reserve,diameter_cm,height_m,dry_biomass_kg</code></pre>
+        <p>Retain diameter at breast height (cm), total height (m) and total aboveground dry biomass (kg), including rows without belowground measurements. Keep the order in table A1. Use A for Mtangatanga (rows 1–20), B for Kongwe (21–38), C for Mua-livulezi (39–56) and D for Tsamba (57–74). The masses sum to 91,739.5 kg.</p>
+        <p>Run with Node.js 24. No extra packages are required.</p>
+        <pre><code>node forest.ts &gt; forest.json</code></pre>
+        <p>In <code>timing</code>, a 16-day offset gives a maximum apparent change of 2.554 t C/ha. In <code>folds</code>, compare the predictions for rows 68 and 69. The pooled RMSE falls by 38.4% with height. Removing the largest tree and repeating all fits reduces that improvement to 21.7%. Compare <code>perSite</code> with <code>refitPerSite</code> and check <code>sensitivity</code> for the imposed height errors.</p>
+        <p class="source">Measurements © 2016 Kachamba, Eid and Gobakken, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Charles C. Phiri selected three columns, coded the four reserves and fitted new models.</p>
+      </details>
+      <details>
+        <summary>BibTeX</summary>
+        <pre><code>@misc{Phiri2026Forest,
+  author = {Phiri, Charles C.},
+  affiliation = {XQ Labs},
+  title = {{From a Greener Canopy to a Carbon Estimate}},
+  year = {2026},
+  howpublished = {XQ Labs Journal},
+  note = {TypeScript supplement (forest.ts), tree model comparison by reserve. The original repository is private.},
+  url = {https://carlchinx.github.io/XQ-Labs/journal/#forest-ts}
+}</code></pre>
+      </details>
+    </article>
     <article id="human-ts" aria-labelledby="human-title">
       <h2 id="human-title"><a href="#human-ts" aria-label="Permanent link to the human.ts reference">human.ts</a></h2>
       <p class="citation">Phiri, Charles C. 2026. <cite>Just Add a Human</cite>. TypeScript supplement, twelve constructed cases. <cite>XQ Labs Journal</cite>.</p>
