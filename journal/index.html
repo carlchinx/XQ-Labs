@@ -23,6 +23,7 @@
     h2 { font: 600 1.25rem/1.4 Consolas, monospace; margin: 0; }
     p { margin: .6rem 0 0; max-width: 80ch; }
     .citation { padding-left: 1.65em; text-indent: -1.65em; line-height: 1.65; }
+    .code-links { display: flex; gap: .45rem 1.6rem; flex-wrap: wrap; font-weight: 600; }
     .source, footer { color: #56565e; font-size: .925rem; }
     summary { cursor: pointer; font-weight: 600; width: fit-content; padding-block: .45rem; }
     details { margin-top: .4rem; }
@@ -44,7 +45,12 @@
     <article id="human-ts" aria-labelledby="human-title">
       <h2 id="human-title"><a href="#human-ts" aria-label="Permanent link to the human.ts reference">human.ts</a></h2>
       <p class="citation">Phiri, Charles C. 2026. <cite>Just Add a Human</cite>. TypeScript supplement, twelve constructed cases. <cite>XQ Labs Journal</cite>.</p>
-      <p class="source">The source repository is private.</p>
+      <p class="code-links">
+        <a href="https://github.com/carlchinx/XQ-Labs/blob/main/journal/human.ts" target="_blank" rel="noopener noreferrer" aria-label="View human.ts on GitHub (opens in a new tab)">View human.ts on GitHub</a>
+        <a href="/XQ-Labs/journal/human.ts" download="human.ts">Download human.ts</a>
+      </p>
+      <p>Run <code>node human.ts</code> with Node.js 24. The script includes all twelve cases and needs no external data.</p>
+      <p class="source">The original repository is private.</p>
       <details>
         <summary>BibTeX</summary>
         <pre><code>@misc{Phiri2026Human,
@@ -53,7 +59,7 @@
   title = {{Just Add a Human}},
   year = {2026},
   howpublished = {XQ Labs Journal},
-  note = {TypeScript supplement (human.ts), twelve constructed cases. Private source repository.},
+  note = {TypeScript supplement (human.ts), twelve constructed cases. The original repository is private.},
   url = {https://carlchinx.github.io/XQ-Labs/journal/#human-ts}
 }</code></pre>
       </details>

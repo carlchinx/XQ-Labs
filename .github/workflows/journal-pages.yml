@@ -14,13 +14,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Package only the reviewed index
+      - name: Package the reviewed index and human.ts
         run: |
           set -eu
           mkdir -p "$RUNNER_TEMP/site/journal"
           git show HEAD:journal/index.html > "$RUNNER_TEMP/site/journal/index.html"
+          git show HEAD:journal/human.ts > "$RUNNER_TEMP/site/journal/human.ts"
           cd "$RUNNER_TEMP/site"
-          echo '7b80b1075bd4a9713e2ac598a0b0e2e0621b44bc04c2d1a5e7e0334d797c773b  journal/index.html' | sha256sum --check -
+          echo '8c19e687aa8d6f3620c37653b6aef8800f0492b1905c08b170c9f863e5ce9eb0  journal/index.html' | sha256sum --check -
+          echo '1a6a487ae774e5c736b1019484d33509c016387811ddb8cc17713b615cdfae9e  journal/human.ts' | sha256sum --check -
           cp journal/index.html index.html
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
