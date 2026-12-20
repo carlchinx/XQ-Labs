@@ -1,6 +1,7 @@
-# Witnessed Grapevine
+# [Witnessed Grapevine](https://xq-labs.com/journal)
 
-Public references for the [XQ Labs Journal](https://xq-labs.com/journal).
+Published by **XQ Labs**  
+*An initiative under XQ Engineering*
 
 ## Original Publications
 
@@ -10,8 +11,6 @@ Phiri, Charles C. 2026b. “From Thresholds to Forensic Alarm Reasoning in Press
 
 Phiri, Charles C. 2026c. “[Just Add a Human](https://www.linkedin.com/pulse/just-add-human-charles-phiri-phd-citp-cs0xe/).” *Know Thy Data*, June 29. LinkedIn.
 
-## Scope and Rights
+---
 
-XQ Engineering publishes approved references only. Articles, software, figures and datasets remain at their sources.
-
-Each work is subject to the terms of its author or rights holder at the linked source. This index grants no additional licence. All rights in original contributions to the index remain with their respective authors.
+Each work remains subject to its author’s or rights holder’s terms. This index grants no additional licence.
